@@ -161,12 +161,12 @@ A boolean argument attached to a flag can also be set to `true` simply by the
 existence of that flag in the CLI input.
 
 [IMPORTANT]
-----
+--
 If a flag with a boolean argument _requires_ an argument value, the boolean
 value MUST be passed explicitly.  Setting a flag's boolean argument value to
 `true` based on the existence of a flag may only be done on flags with an
 optional boolean argument.
-----
+--
 
 ===== Time
 
