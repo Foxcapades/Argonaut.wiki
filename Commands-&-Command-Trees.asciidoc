@@ -157,6 +157,18 @@ cli.Tree().
     MustParse(os.Args)
 ----
 
-Because command tree node callbacks are called in the order they appear in the
+Because command tree node callbacks are executed in the order they appear in the
 CLI call, the above example will print either "hello to you", or "hello you
 goober" depending on which command path is called.
+
+**TODO**
+
+.Unknown Subcommand Error
+[source, console]
+----
+$ app foo b
+app: subcommand "b" is unrecognized. See available subcommands by using -h
+
+Perhaps you meant one of:
+    bar
+----
