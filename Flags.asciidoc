@@ -114,7 +114,7 @@ an optional argument, and the flag `-b` as requiring an argument.
 ----
 $ app -abcd
 a = <nil>
-b = c
+b = cd
 
 $ app -acbd
 a = cbd
