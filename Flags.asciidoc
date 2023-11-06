@@ -2,6 +2,46 @@ Command line flags are one way of expressing and passing information to a CLI
 application.  Flags come in short and/or long forms, both of which may
 optionally take an argument.
 
+Flags are organized into groups, with ungrouped flags going to the default flag
+group.  Flag groups are used simply for rendering help text and may have a name
+and description.
+
+== Defining a Flag
+
+A flag may be defined with a short and/or long form, but at least one form is
+required.
+
+[source, go]
+----
+cli.Flag().
+    WithShortForm('f').
+    WithLongForm("foo")
+----
+
+A flag may be required, may have expect or require an argument, may have a help
+text description, and may have a callback.
+
+[source, go]
+----
+cli.Flag().
+    WithShortForm('b').
+    WithLongForm("bar").
+    WithDescription("the bar flag")
+    Require()
+    WithCallback(func(Flag){ ... }).
+    WithArgument(cli.Argument())
+----
+
+Additionally the `FlagBuilder` type includes two shorthand methods for creating
+an argument with a binding, or an argument with a binding and default value.
+
+[source, go]
+----
+cli.Flag().WithBinding(&foo, true)
+
+cli.Flag().WithBindingAndDefault(&foo, 33, true)
+----
+
 
 == Short Flags
 
