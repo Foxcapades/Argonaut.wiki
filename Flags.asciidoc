@@ -42,6 +42,9 @@ cli.Flag().WithBinding(&foo, true)
 cli.Flag().WithBindingAndDefault(&foo, 33, true)
 ----
 
+The trailing boolean value in the function signature sets whether the argument
+will be required.
+
 
 == Short Flags
 

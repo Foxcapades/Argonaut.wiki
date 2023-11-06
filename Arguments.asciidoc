@@ -1,11 +1,28 @@
-Arguments are the primary method of providing data to a command or command tree.
+Arguments are the core method for which data and/or configuration is
+transmitted from the CLI call to the running application.  Commands may take
+or require any number of positional arguments, and flags may accept or require
+one argument per CLI instance.
 
-Commands, command leaves, and flags all may take zero or more arguments.
+
+.Full Argument Definition
+[source, go]
+----
+cli.Argument().
+    WithName("file").
+    WithDescription("file to read from").
+    WithBinding(&file).
+    WithDefault("-").
+    WithUnmarshaler(mylib.NewCustomUnmarshaler()).
+    WithValidator(func(string) error {...}).
+    Require()
+----
+
+== Bindings
 
 Arguments may be "bound" to a number of different things that break down into
 either variables or functions.
 
-== Variable Bindings
+=== Variable Bindings
 
 Variable bindings are pointers to a value that may be set by a value parsed from
 the CLI input.
@@ -36,11 +53,11 @@ bind = 33
 A bound variable may be of almost any type.  The following sections go over the
 types that Argonaut may handle out of the box.
 
-=== Built-In
+==== Built-In
 
 By default, Argonaut can parse the following built-in Go types.
 
-==== Basic Types
+===== Basic Types
 
 In following tables, all entries in this table will be referenced by `<basic>`.
 
@@ -55,7 +72,7 @@ In following tables, all entries in this table will be referenced by `<basic>`.
 
 Currently `complex64` and `complex128` are not supported.
 
-==== Container Types
+===== Container Types
 
 .Slices
 [cols="m,m,m,m,m", width="100%"]
@@ -86,15 +103,16 @@ $ foo happy:sad,jiggly:still,wet:dry
 }
 ----
 
-==== Formats
+===== Formats
 
-===== Number
+====== Number
 
 By default, numeric argument types can be handled in base 8, 10, and 16 using
 the formats or provided types below.
 
-====== Hexadecimal
-
+Hex::
++
+--
 Argonaut will automatically parse values with the following formats as base16.
 
 These prefixes can be overridden or disabled entirely using the
@@ -118,10 +136,11 @@ parsing without requiring a prefix.
 | argo.UHex   -> uint   | argo.UHex8  -> uint8  | argo.UHex16 -> uint16
 | argo.UHex32 -> uint32 | argo.UHex64 -> uint64 |
 |===
+--
 
-
-====== Octal
-
+Octal::
++
+--
 Argonaut will automatically parse values with the following formats as base8.
 
 These prefixes can be overridden or disabled entirely using the
@@ -146,8 +165,9 @@ parsing without requiring a prefix.
 | argo.UOctal   -> uint   | argo.UOctal8  -> uint8  | argo.UOctal16 -> uint16
 | argo.UOctal32 -> uint32 | argo.UOctal64 -> uint64 |
 |===
+--
 
-===== Boolean
+====== Boolean
 
 Arguments of type `bool` can be represented by the following formats.
 
@@ -168,7 +188,7 @@ value MUST be passed explicitly.  Setting a flag's boolean argument value to
 optional boolean argument.
 --
 
-===== Time
+====== Time
 
 Time format is customizable via the `argo.UnmarshalProps` type, by default
 Argonaut expects timestamps in RFC3339 format with or without fractional
@@ -180,7 +200,7 @@ $ foo --time '2023-11-05T21:51:33Z'
 ----
 
 
-=== Custom types
+==== Custom types
 
 Argonaut provides an API which can be used to allow parsing custom types or
 controlling the specifics of how a type get unmarshalled.  Any type implementing
@@ -204,7 +224,7 @@ func main() {
 ----
 
 
-=== Function Bindings
+==== Function Bindings
 
 In addition to binding to variable pointers, an argument may be bound to a
 function of several different signatures.
@@ -228,7 +248,7 @@ cli.Argument().WithBinding(argo.UnmarshalerFunc(func(value string) error {
 }))
 ----
 
-==== Consumer Functions
+===== Consumer Functions
 
 Consumer functions come in two varieties, those that return errors, and those
 that don't.
