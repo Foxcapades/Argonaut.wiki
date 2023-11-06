@@ -1,0 +1,176 @@
+Command line flags are one way of expressing and passing information to a CLI
+application.  Flags come in both short and long forms, either of which may
+optionally take an argument.
+
+
+== Short Flags
+
+Short flags are flags that are represented by a single alphanumeric ascii
+character preceded immediately by a single dash (`-`) character.
+
+[NOTE]
+--
+While some flag parsers deviate from this and use a single dash leader character
+for both short and long flags, Argonaut expects short flags to be lead by a
+single dash character and long flags to be led by two dash characters.
+--
+
+.Example Short Flags
+[source, console]
+----
+$ tar -x -z -v
+x = true
+z = true
+v = true
+----
+
+In Argonaut as well as many other flag parsers, short flags may be bundled
+together into blocks with a single leading dash character.
+
+.Example Short Flag Block
+[source, console]
+----
+$ tar -xzv
+x = true
+z = true
+v = true
+----
+
+=== Arguments
+
+Short flags and long flags both may accept or even require the presence of an
+argument value following a flag usage.
+
+Arguments may be passed to a short flag with an optional space or an equals
+(`=`) character.
+
+In the following examples, assume we have declared a flag `-f` which requires
+an int argument value.
+
+.Non-Block Usage
+[source, console]
+----
+$ app -f=3
+$ app -f 3
+$ app -f3
+f = 3
+----
+
+.Block Usage
+[source, console]
+----
+$ app -def=3
+$ app -def 3
+$ app -def3
+d = true
+e = true
+f = 3
+----
+
+
+==== Optional vs Required
+
+As a flag may take an optional or required argument, there need to be rules in
+place as to how these things are parsed and prioritized.  For example, if you
+declare flags `-a` and `-b` where flag `-a` requires an argument, the following
+CLI call will result in the `-b` flag being consumed to satisfy `-a`'s argument
+requirement.
+
+.Non-Block Flag Consumption
+[source, console]
+----
+$ app -a -b=c
+a = -b=c
+b = <nil>
+----
+
+The same applies for short flag blocks, however there is a major difference in
+how short flag blocks are consumed to satisfy a required argument.  In a short
+flag block, the entire remainder of the block after the flag with the required
+argument will be consumed.
+
+.Block Flag Consumption
+[source, console]
+----
+$ app -abc
+a = bc
+b = <nil>
+c = <nil>
+----
+
+While the above demonstrates what happens with how required flag arguments are
+satisfied, the following will discuss flags with optional arguments and how the
+parsing of those arguments is prioritized.
+
+If a flag declares an argument as being optional, there needs to be some way of
+determining whether the next value passed is that argument, or is another flag.
+This is all fine and dandy except when the next value looks like a flag itself
+or appears in a short flag block.
+
+For the following example, assume we have declared the flag `-a` as accepting
+an optional argument, and the flag `-b` as requiring an argument.
+
+[source, console]
+----
+$ app -abcd
+a = <nil>
+b = c
+
+$ app -acbd
+a = cbd
+b = <nil>
+----
+
+Why?  The way that Argonaut decides how to fill a short flag argument in a block
+context is based on whether the value immediately following a short flag is
+itself a short flag.  If the next character in the block _is_ a short flag, then
+the optional arg will not be satisfied, however if the next character in the
+block is _not_ a short flag, then the rest of the block will be consumed as the
+argument value.
+
+
+== Long Flags
+
+Long flags are flags that are represented by one or more words preceded
+immediately by two dash (`-`) characters.
+
+[NOTE]
+--
+While some flag parsers deviate from this and use a single dash leader character
+for both short and long flags, Argonaut expects short flags to be lead by a
+single dash character and long flags to be led by two dash characters.
+--
+
+Long flags may consist of any alphanumeric ASCII character, an underscore, or a
+dash.  The first of a long flag must be alphanumeric while following characters
+may be any valid long flag character.
+
+.Example Long Flags
+[source, console]
+----
+$ app --foo --bar
+foo = true
+bar = true
+----
+
+=== Arguments
+
+Short flags and long flags both may accept or even require the presence of an
+argument value following a flag usage.
+
+Arguments may be passed to a long flag with either a space or an equals (`=`)
+character.  Unlike short flags, it is not possible with Argonaut to pass an
+argument to a long flag without a separation between the flag and the value.
+
+In the following examples, assume we have declared a flag `--foo` which requires
+an int argument value.
+
+.Usage
+[source, console]
+----
+$ app --foo 3
+$ app --foo=3
+foo = 3
+----
+
+**TODO**
