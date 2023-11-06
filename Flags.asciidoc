@@ -73,8 +73,8 @@ f = 3
 As a flag may take an optional or required argument, there need to be rules in
 place as to how these things are parsed and prioritized.  For example, if you
 declare flags `-a` and `-b` where flag `-a` requires an argument, the following
-CLI call will result in the `-b` flag being consumed to satisfy `-a`'s argument
-requirement.
+CLI call will result in the `-b` flag being consumed to satisfy ``-a``'s
+argument requirement.
 
 .Non-Block Flag Consumption
 [source, console]
