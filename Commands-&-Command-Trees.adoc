@@ -1,4 +1,3 @@
-[#singular-command]
 == Singular
 
 A singular command, referred to in this document as just a command, defines an

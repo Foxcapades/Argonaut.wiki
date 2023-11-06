@@ -1,0 +1,253 @@
+Arguments are the primary method of providing data to a command or command tree.
+
+Commands, command leaves, and flags all may take zero or more arguments.
+
+Arguments may be "bound" to a number of different things that break down into
+either variables or functions.
+
+== Variable Bindings
+
+Variable bindings are pointers to a value that may be set by a value parsed from
+the CLI input.
+
+For example, an argument may be bound to an int variable so that variable may be
+set to the value provided by the CLI call.
+
+.Setup
+[source, go]
+----
+var bind int
+
+cli.Command().
+    WithArgument(cli.Argument().
+        WithBinding(&bind)).
+    MustParse(os.Args)
+
+fmt.Println("bind =", bind)
+----
+
+.Execution
+[source, console]
+----
+$ my-app 33
+bind = 33
+----
+
+A bound variable may be of almost any type.  The following sections go over the
+types that Argonaut may handle out of the box.
+
+=== Built-In
+
+By default, Argonaut can parse the following built-in Go types.
+
+==== Basic Types
+
+In following tables, all entries in this table will be referenced by `<basic>`.
+
+.Basic Types
+[cols="m,m,m,m,m", width="100%"]
+|===
+| int    | int8   | int16  | int32  | int64
+| uint   | uint8  | uint16 | uint32 | uint64
+| string | bool   | (byte) | (rune) |
+| time.Duration | time.Time | | |
+|===
+
+Currently `complex64` and `complex128` are not supported.
+
+==== Container Types
+
+.Slices
+[cols="m,m,m,m,m", width="100%"]
+|===
+| []<basic> | [][]byte | []*[]byte | []interface{} | []Unmarshaler
+|===
+
+.Maps
+[cols="m,m,m", width="100%"]
+|===
+| map[<basic>]<basic> | map[<basic>]Unmarshaler | map[<basic>][]byte
+| map[<basic>][]<basic> | map[<basic>][]Unmarshaler |
+|===
+
+Note that `map[<basic>][]byte` is separate from and appears before
+`map[<basic>][]<basic>`.  This is because byte slices are treated differently
+and are processed as raw input, whereas slices of other basic types will be
+parsed element by element.  Byte slice parsing takes priority over parsing
+slices of other types.
+
+[source, console]
+----
+$ foo happy:sad,jiggly:still,wet:dry
+{
+  "happy": "sad",
+  "jiggly": "still",
+  "wet": "dry"
+}
+----
+
+==== Formats
+
+===== Number
+
+By default, numeric argument types can be handled in base 8, 10, and 16 using
+the formats or provided types below.
+
+====== Hexadecimal
+
+Argonaut will automatically parse values with the following formats as base16.
+
+These prefixes can be overridden or disabled entirely using the
+`argo.UnmarshalProps` type.
+
+----
+0xFF
+xFF
+0XFF
+XFF
+----
+
+Additionally, the `argo` package contains predefined types to force base16
+parsing without requiring a prefix.
+
+.Provided Hex Types
+[cols="m,m,m", width="100%"]
+|===
+| argo.Hex    -> int    | argo.Hex8   -> int8   | argo.Hex16  -> int16
+| argo.Hex32  -> int32  | argo.Hex64  -> int64  |
+| argo.UHex   -> uint   | argo.UHex8  -> uint8  | argo.UHex16 -> uint16
+| argo.UHex32 -> uint32 | argo.UHex64 -> uint64 |
+|===
+
+
+====== Octal
+
+Argonaut will automatically parse values with the following formats as base8.
+
+These prefixes can be overridden or disabled entirely using the
+`argo.UnmarshalProps` type.
+
+----
+077
+0o77
+0O77
+o77
+O77
+----
+
+Additionally, the `argo` package contains predefined types to force base8
+parsing without requiring a prefix.
+
+.Provided Octal Types
+[cols="m,m,m", width="100%"]
+|===
+| argo.Octal    -> int    | argo.Octal8   -> int8   | argo.Octal16  -> int16
+| argo.Octal32  -> int32  | argo.Octal64  -> int64  |
+| argo.UOctal   -> uint   | argo.UOctal8  -> uint8  | argo.UOctal16 -> uint16
+| argo.UOctal32 -> uint32 | argo.UOctal64 -> uint64 |
+|===
+
+===== Boolean
+
+Arguments of type `bool` can be represented by the following formats.
+
+[cols="h,m,m,m,m,m,m", width="100%"]
+|===
+| true  | true  | t | yes | y | 1 | on
+| false | false | f | no  | n | 0 | off
+|===
+
+A boolean argument attached to a flag can also be set to `true` simply by the
+existence of that flag in the CLI input.
+
+[IMPORTANT]
+----
+If a flag with a boolean argument _requires_ an argument value, the boolean
+value MUST be passed explicitly.  Setting a flag's boolean argument value to
+`true` based on the existence of a flag may only be done on flags with an
+optional boolean argument.
+----
+
+===== Time
+
+Time format is customizable via the `argo.UnmarshalProps` type, by default
+Argonaut expects timestamps in RFC3339 format with or without fractional
+seconds.
+
+[source, console]
+----
+$ foo --time '2023-11-05T21:51:33Z'
+----
+
+
+=== Custom types
+
+Argonaut provides an API which can be used to allow parsing custom types or
+controlling the specifics of how a type get unmarshalled.  Any type implementing
+the `argo.Unmarshaler` interface may be handled by Argonaut.
+
+[source, go]
+----
+type Foo struct {
+    // some fields
+}
+
+func (f *Foo) Unmarshal(raw string) error {
+    // parse the given string
+    return nil
+}
+
+func main() {
+    var foo Foo
+    cli.Argument().WithBinding(&foo)
+}
+----
+
+
+=== Function Bindings
+
+In addition to binding to variable pointers, an argument may be bound to a
+function of several different signatures.
+
+==== Unmarshaler Functions
+
+An unmarshaler function is a function of type `argo.UnmarshalerFunc` that
+accepts a raw string and returns an error.
+
+Unmarshaler functions are intended to unmarshal and assign some value in a
+different scope.
+
+[source, go]
+----
+var foo MyCustomStruct
+
+cli.Argument().WithBinding(argo.UnmarshalerFunc(func(value string) error {
+  split := strings.Split(value, ",")
+  foo = MyCustomStruct{ original: value, split: split }
+  return nil
+}))
+----
+
+==== Consumer Functions
+
+Consumer functions come in two varieties, those that return errors, and those
+that don't.
+
+Both forms of consumer functions may take a single parameter of any
+unmarshalable type.
+
+.Plain Consumer Function
+[source, go]
+----
+cli.Argument().WithBinding(func(value int) {
+  someFunction(value)
+})
+----
+
+.Error Consumer Function
+[source, go]
+----
+cli.Argument().WithBinding(func(value float32) error {
+  return someErrorFunction(value)
+})
+----
