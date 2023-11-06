@@ -3,6 +3,11 @@ transmitted from the CLI call to the running application.  Commands may take
 or require any number of positional arguments, and flags may accept or require
 one argument per CLI instance.
 
+.Minimal Argument Definition
+[source, go]
+----
+cli.Argument()
+----
 
 .Full Argument Definition
 [source, go]
