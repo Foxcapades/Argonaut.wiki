@@ -1,5 +1,5 @@
 Command line flags are one way of expressing and passing information to a CLI
-application.  Flags come in both short and long forms, either of which may
+application.  Flags come in short and/or long forms, both of which may
 optionally take an argument.
 
 
@@ -173,4 +173,63 @@ $ app --foo=3
 foo = 3
 ----
 
-**TODO**
+==== Optional vs Required
+
+While optional and required flags are a slightly complex topic when dealing with
+short flags, long flags are far more straightforward.
+
+If a long flag has a value directly assigned via an equals (`=`) character, that
+value will be used as the flag's argument value.  The rest of this section
+assumes that the long flag does not have a value directly assigned and may or
+may not be expecting a floating value.
+
+===== Required
+
+If a long flag requires an argument, the next non-passthrough-separator value
+will be used as the value regardless of what it is.
+
+For this example, assume we have defined 2 flags, `--foo` which requires an
+argument and `--bar`.
+
+[source, console]
+----
+$ app --foo --bar
+foo = --bar
+bar = <nil>
+----
+
+As the example shows, the `--foo` flag consumes the `--bar` flag as its value.
+
+In this example, the `--foo` flag, while requiring an argument, is followed by
+the passthrough separator and so will not receive an argument value.
+
+[source, console]
+----
+$ app --foo -- --bar
+foo = <error: required value not found>
+----
+
+===== Optional
+
+If a long flag has an optional argument, the next non-passthrough-separator
+value that is also _not_ a known flag will be consumed as the argument value.
+If the value following the long flag _is_ a known flag, then the long flag
+expecting an optional argument will not receive an argument value.
+
+For example, assume we have defined the long flag `--foo` and the short flag
+`-b`.  Given this setup, the following would be true:
+
+[source, console]
+----
+$ app --foo -b
+foo = <nil>
+b   = <nil>
+----
+
+However, if `-b` was not a registered flag, then the following would be true:
+
+[source, console]
+----
+$ app --foo -b
+foo = -b
+----
