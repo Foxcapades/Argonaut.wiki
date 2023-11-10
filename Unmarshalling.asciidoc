@@ -20,15 +20,53 @@ types in addition to anything implementing the `argo.Unmarshaler` interface.
 --
 
 Additionally, the "magic" unmarshaler supports slices and maps of any
-unmarshalable type.
+unmarshallable type.
 
 [CAUTION]
 --
-While Argonaut's magic unmarshaler will unmarshal slices of any unmarshalable
+While Argonaut's magic unmarshaler will unmarshal slices of any unmarshallable
 type, slices of `byte` (`uint8`) are handled differently.  `byte` slices are
 unmarshalled from string encoded data, such as a base64 string, and decodes it
 into the original raw ``byte``s
 --
+
+.Custom Unmarshallable
+[source, go]
+----
+package main
+
+import (
+    "fmt"
+    "strings"
+
+    cli "github.com/Foxcapades/Argonaut"
+)
+
+type Custom struct {
+    Name    string
+    Version string
+}
+
+func (c *Custom) Unmarshal(raw string) error {
+    split := strings.SplitN(raw, "-", 2)
+
+    c.Name = split[0]
+    c.Version = split[1]
+
+    return nil
+}
+
+func main() {
+    var bind Custom
+
+    cli.Command().
+        WithArgument(cli.Argument().
+            WithBinding(&bind)).
+        MustParse([]string{"app", "App-v1.0"})
+
+    fmt.Println(bind)
+}
+----
 
 
 == Customization
@@ -59,7 +97,10 @@ cli.Argument().
 .Replacing the Magic Unmarshaler
 [source, go]
 ----
+var bind int
+
 cli.Argument().
+    WithBinding(&bind).
     WithUnmarshaler(argo.ValueUnmarshalerFunc(func(raw string, ptr any) error {
         val, err := strconv.Atoi(raw)
         if err != nil {
