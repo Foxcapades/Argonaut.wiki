@@ -247,9 +247,9 @@ different scope.
 var foo MyCustomStruct
 
 cli.Argument().WithBinding(argo.UnmarshalerFunc(func(value string) error {
-  split := strings.Split(value, ",")
-  foo = MyCustomStruct{ original: value, split: split }
-  return nil
+    split := strings.Split(value, ",")
+    foo = MyCustomStruct{ original: value, split: split }
+    return nil
 }))
 ----
 
@@ -265,7 +265,7 @@ unmarshalable type.
 [source, go]
 ----
 cli.Argument().WithBinding(func(value int) {
-  someFunction(value)
+    someFunction(value)
 })
 ----
 
@@ -273,6 +273,57 @@ cli.Argument().WithBinding(func(value int) {
 [source, go]
 ----
 cli.Argument().WithBinding(func(value float32) error {
-  return someErrorFunction(value)
+    return someErrorFunction(value)
 })
 ----
+
+== Validation
+
+Arguments may have custom validation applied via pre-parse and post-parse
+validation hooks.
+
+=== Pre-Parse
+
+A pre-parse validation hook is called when an argument is identified, but has
+not yet been deserialized into a binding (if one exists).  The function MUST
+take a single string argument and return a value of type `error` (which may be
+nil).
+
+.Pre-Parse Validation Function
+[source, go]
+----
+cli.Argument().WithValidator(func(rawValue string) error {
+    if len(rawValue) < 3 {
+        return errors.New("argument must be at least 3 characters in length")
+    }
+
+    return nil
+})
+----
+
+=== Post-Parse
+
+A post-parse validation hook is only applicable to arguments that have bindings.
+The post-parse validation hook is called on arguments after the binding value
+has been deserialized.  The function MUST take 2 parameters; the first is a string which will be the raw input value from the CLI call; the second is a
+value of the same type as the binding variable.
+
+.Post-Parse Validation Function
+[source, go]
+----
+var foo map[string]int16
+
+cli.Argument().
+    WithBinding(&foo).
+    WithValidator(func(raw string, parsed map[string]int16) error {
+        if len(parsed) < 3 {
+            return errors.New("input map must have at least 3 elements")
+        }
+
+        return nil
+    })
+----
+
+If a post-parse validation function's second argument does not match the type
+of the binding, a runtime error will be thrown when Argonaut attempts to build
+the CLI defined by the builder API.
