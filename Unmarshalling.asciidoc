@@ -1,0 +1,77 @@
+= Unmarshalling
+:icons: font
+
+Argonaut's core feature is its ability to unmarshal string values from CLI calls
+into variable pointers of arbitrary types.  The included "magic" unmarshaler
+may be used to automatically unmarshal values of any of the following built-in
+types in addition to anything implementing the `argo.Unmarshaler` interface.
+
+.Supported Built-In Types
+--
+[%noheader]
+|===
+| bool | | | |
+| float32 | float64 | | |
+| int     | int8    | int16  | int32  | int64
+| string | | | |
+| uint    | uint8   | uint16 | uint32 | uint64
+| time.Duration | time.Time | | |
+|===
+--
+
+Additionally, the "magic" unmarshaler supports slices and maps of any
+unmarshalable type.
+
+[CAUTION]
+--
+While Argonaut's magic unmarshaler will unmarshal slices of any unmarshalable
+type, slices of `byte` (`uint8`) are handled differently.  `byte` slices are
+unmarshalled from string encoded data, such as a base64 string, and decodes it
+into the original raw ``byte``s
+--
+
+
+== Customization
+
+The unmarshalling behavior may be customized or completely overridden via the
+`ArgumentBuilder` method `WithUnmarshaler`.  This method replaces the default
+argument unmarshaler with the one provided.  The provided `ValueUnmarshaler` may
+be a customized instance of the included "magic" unmarshaler, or may be an
+entirely custom unmarshaler instance.
+
+To customize the built-in unmarshaler's behavior, applications may use the
+`argo.UnmarshalProps` configuration struct.
+
+For single argument unmarshalers, the implementation may be a simple
+string-to-value conversion.
+
+.Customizing the Magic Unmarshaler
+[source, go]
+----
+props := argo.DefaultUnmarshalProps()
+
+// customize props
+
+cli.Argument().
+    WithUnmarshaler(argo.NewMagicUnmarshaler(props))
+----
+
+.Replacing the Magic Unmarshaler
+[source, go]
+----
+cli.Argument().
+    WithUnmarshaler(argo.ValueUnmarshalerFunc(func(raw string, ptr any) error {
+        val, err := strconv.Atoi(raw)
+        if err != nil {
+            return err
+        }
+
+        **(**int)(unsafe.Add(unsafe.Pointer(&ptr), unsafe.Sizeof(uintptr(0)))) = val
+        return nil
+    }))
+----
+
+[WARNING]
+--
+The above is for demonstrative purposes only.  Please don't do this.
+--
